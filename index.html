@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZHOU RUI · 把 AI 变成可交付工程 | 2027 届个人作品集</title>
+  <meta name="description" content="周瑞（2027 届软件工程本科）个人作品集 — 1-Bit 像素极客美学 × Three.js 3D 螺旋作品丝带，AI Native 全栈与 FDE 交付实录。" />
+  <link rel="stylesheet" href="./assets/fonts/fusion-pixel.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0b0c;
+      --ink: #ffffff;
+      --muted: #7a7a7a;
+      --soft: rgba(255, 255, 255, 0.72);
+      --line: rgba(255, 255, 255, 0.16);
+      --line-strong: rgba(255, 255, 255, 0.42);
+      --font-px: 'Fusion Pixel 12px Monospaced SC', 'Cascadia Mono', 'Consolas', monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color-scheme: dark; }
+    body {
+      font-family: var(--font-px);
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: hidden;
+      line-height: 1.6;
+      -webkit-font-smoothing: none;
+    }
+
+    * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.22) #000; }
+
+    /* 1550vh unified continuous 6-act cinema track */
+    #track { height: 1550vh; }
+    .stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Layer 1: Real-time 1-Bit Bayer Ordered-Dither Pixel Canvas */
+    #ditherBg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Layer 2: Three.js 3D Spiral Ribbon & Landed 3x2 Works Grid */
+    #gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    /* Layer 3: Full-Screen ASCII Character-Dissolve Transition Curtain */
+    #asciiCurtain {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      pointer-events: none;
+      opacity: 0;
+      background: #000;
+      color: #fff;
+      font-family: var(--font-px);
+      font-size: 14px;
+      line-height: 1.25;
+      letter-spacing: 0.25em;
+      padding: 12px;
+      overflow: hidden;
+      white-space: pre;
+      transition: opacity 0.16s linear;
+    }
+
+    /* Hairline drawn between rows on 3x2 landed grid */
+    #rule {
+      position: absolute;
+      left: 4vw;
+      right: 4vw;
+      top: 50%;
+      height: 1px;
+      background: var(--line);
+      transform-origin: left;
+      transform: scaleX(0);
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    /* ==================== KIMI TOP BAR + SLOT-REEL SHUFFLE NAV ==================== */
+    .kimi-nav {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 72px;
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 40;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 68%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      pointer-events: auto;
+      cursor: pointer;
+      text-shadow: -2px 3px 0 #000;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      pointer-events: auto;
+    }
+
+    .shuffle-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink);
+      font-family: var(--font-px);
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      text-shadow: -2px 2px 0 #000;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .shuffle-link.active {
+      background: #fff;
+      color: #000;
+      text-shadow: none;
+    }
+
+    .shuffle-char {
+      display: inline-block;
+      height: 1.3em;
+      overflow: hidden;
+      vertical-align: top;
+    }
+
+    .shuffle-char > span {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3em;
+      transition: transform 0.28s var(--ease);
+    }
+
+    .shuffle-link:hover .shuffle-char > span {
+      transform: translateY(-50%);
+    }
+
+    /* Stepped-Corner Pixel-Chamfered Button (Kimi Signature!) */
+    .px-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      background: #000;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      font-family: var(--font-px);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      cursor: pointer;
+      clip-path: polygon(
+        6px 0, calc(100% - 6px) 0,
+        100% 6px, 100% calc(100% - 6px),
+        calc(100% - 6px) 100%, 6px 100%,
+        0 calc(100% - 6px), 0 6px
+      );
+      transition: background 0.16s, color 0.16s, transform 0.16s;
+    }
+
+    .px-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+
+    .px-btn.solid {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+    }
+
+    .px-btn.solid:hover {
+      background: #d4d4d4;
+    }
+
+    /* ==================== SHARED ACT LAYER ==================== */
+    .act-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 80px 56px 72px;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity, transform;
+    }
+
+    .act-layer.on { pointer-events: auto; }
+
+    /* ==================== ACT 0: HERO (COCKPIT PORTHOLE + 3-WAY PIXEL HUB) ==================== */
+    #actHero {
+      justify-content: space-between;
+      padding: 96px 56px 64px;
+    }
+
+    .hero-top-copy {
+      max-width: 420px;
+    }
+
+    .hero-en {
+      font-size: clamp(36px, 4.6vw, 62px);
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, -4px 6px 0 #000, 0 0 18px #000;
+      margin-bottom: 12px;
+    }
+
+    .hero-cn {
+      font-size: clamp(20px, 2.2vw, 30px);
+      line-height: 1.38;
+      white-space: pre-line;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, -3px 5px 0 #000, 0 0 16px #000;
+      color: #fff;
+    }
+
+    /* 3-Way Connected Pixel Hub (Kimi RecruitmentMap homage) */
+    .pixel-hub {
+      align-self: center;
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0;
+      margin: auto 0;
+      background: rgba(0, 0, 0, 0.85);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65);
+    }
+
+    .hub-btn {
+      padding: 14px 28px;
+      background: #000;
+      color: #fff;
+      border: none;
+      border-right: 1px solid rgba(255, 255, 255, 0.55);
+      font-family: var(--font-px);
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .hub-btn:last-child { border-right: none; }
+
+    .hub-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+
+    .hero-bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .hero-left-note {
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 14px 18px;
+      max-width: 390px;
+    }
+
+    .hero-left-note strong {
+      display: block;
+      font-size: 15.5px;
+      margin-bottom: 6px;
+    }
+
+    .hero-left-note p {
+      font-size: 12.5px;
+      color: #cfcfcf;
+      line-height: 1.65;
+    }
+
+    .hero-right-call {
+      text-align: right;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, -4px 6px 0 #000, 0 0 18px #000;
+    }
+
+    .hero-right-call .sub {
+      font-size: clamp(20px, 2.4vw, 34px);
+      line-height: 1.28;
+    }
+
+    /* ==================== ACT 1: VALUES MATRIX ("BUILD REAL AI" + ABOUT) ==================== */
+    #actValues {
+      align-items: center;
+      text-align: center;
+    }
+
+    .values-box {
+      max-width: 820px;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      padding: 36px 40px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .values-heading {
+      font-size: clamp(26px, 3.2vw, 42px);
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+    }
+
+    .values-sub {
+      font-size: 13.5px;
+      color: #b0b0b0;
+      margin-bottom: 30px;
+    }
+
+    .values-grid {
+      display: grid;
+      grid-template-columns: 1fr 64px 1fr;
+      row-gap: 16px;
+      align-items: center;
+      font-size: clamp(14px, 1.45vw, 18px);
+    }
+
+    .v-old {
+      text-align: right;
+      color: #a6a6a6;
+    }
+
+    .v-arrow {
+      text-align: center;
+      color: #fff;
+      font-size: 18px;
+    }
+
+    .v-new {
+      text-align: left;
+      color: #fff;
+    }
+
+    .about-strip {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 26px;
+      font-size: 13px;
+      color: var(--soft);
+    }
+
+    /* ==================== ACT 2: < 实战实绩 > 5-COLUMN NUMBERS + EXPERIENCE ==================== */
+    #actMetrics {
+      align-items: center;
+    }
+
+    .metrics-wrap {
+      max-width: 1220px;
+      width: 100%;
+    }
+
+    .sec-bracket-title {
+      text-align: center;
+      font-size: clamp(20px, 2.2vw, 28px);
+      letter-spacing: 0.14em;
+      margin-bottom: 34px;
+    }
+
+    .kimi-5col {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 24px;
+      margin-bottom: 34px;
+    }
+
+    .m-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .m-num {
+      font-size: clamp(32px, 3.8vw, 54px);
+      line-height: 1.05;
+      color: #fff;
+      margin-bottom: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .m-rule {
+      height: 1px;
+      background: var(--line);
+      margin-bottom: 16px;
+    }
+
+    .m-title {
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .m-desc {
+      font-size: 12.5px;
+      color: #b5b5b5;
+      line-height: 1.65;
+    }
+
+    /* Compact Dual Experience Strip right under the 5 numbers */
+    .exp-dual {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 24px;
+    }
+
+    .exp-box {
+      padding: 18px 20px;
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .exp-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .exp-box-head strong { font-size: 16px; color: #fff; }
+    .exp-box-head span { font-size: 12px; color: var(--muted); }
+    .exp-box p { font-size: 12.8px; color: rgba(255,255,255,0.74); line-height: 1.7; }
+
+    /* ==================== ACT 3: 3D RIBBON LIVE SYNC HUD ==================== */
+    #ribbonHud {
+      position: absolute;
+      left: 50%;
+      bottom: 66px;
+      transform: translateX(-50%);
+      width: min(860px, calc(100% - 48px));
+      z-index: 30;
+      padding: 16px 22px;
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 18px;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #ribbonHud.on { pointer-events: auto; }
+    .hud-tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      background: #fff;
+      color: #000;
+      white-space: nowrap;
+    }
+    .hud-title { font-size: 17px; color: #fff; margin-bottom: 3px; }
+    .hud-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    /* ==================== ACT 4: 3x2 LANDED WORKS HEADER ==================== */
+    #gridBanner {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+    }
+
+    #gridBanner .gb-top { font-size: 20px; letter-spacing: 0.12em; }
+    #gridBanner .gb-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    /* ==================== ACT 5: KIMI FINALE CTA ==================== */
+    #actFinale {
+      align-items: center;
+      text-align: center;
+    }
+
+    .finale-box {
+      max-width: 780px;
+      padding: 36px 24px;
+    }
+
+    .finale-kicker {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.14em;
+      margin-bottom: 18px;
+    }
+
+    .finale-title {
+      font-size: clamp(28px, 4vw, 54px);
+      line-height: 1.25;
+      margin-bottom: 18px;
+      text-shadow: -4px 6px 0 #000;
+    }
+
+    .finale-meta {
+      font-size: 14px;
+      color: var(--soft);
+      margin-bottom: 34px;
+      line-height: 1.8;
+    }
+
+    .finale-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .finale-foot {
+      margin-top: 52px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 28px;
+    }
+
+    /* ==================== BOTTOM SCROLL PROMPT & PROGRESS ==================== */
+    .scroll-cue {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 12px;
+      pointer-events: none;
+      animation: cuePulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes cuePulse {
+      0%, 100% { opacity: 0.72; transform: translateX(-50%) translateY(0); }
+      50% { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+    }
+
+    .bot-corners {
+      position: absolute;
+      left: 36px;
+      right: 36px;
+      bottom: 18px;
+      z-index: 35;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+    }
+
+    #actReadout {
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 5px 11px;
+    }
+
+    .tour-toggle {
+      pointer-events: auto;
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      color: #fff;
+      font-family: var(--font-px);
+      font-size: 12px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tour-toggle:hover { background: #fff; color: #000; }
+
+    /* Cursor-following hover pill on 3x2 grid */
+    #name {
+      position: absolute;
+      left: 0;
+      top: 0;
+      padding: 6px 12px;
+      background: #fff;
+      color: #000;
+      font-size: 12.5px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 50;
+      white-space: nowrap;
+      transition: opacity 0.14s;
+      box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* ==================== KIMI TERMINAL CASE STUDY MODAL ==================== */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal-card {
+      width: min(860px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #000;
+      border: 1px solid #fff;
+      box-shadow: 8px 8px 0 rgba(255, 255, 255, 0.18);
+      padding: 22px 26px;
+      color: #fff;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+
+    .modal-close {
+      padding: 6px 12px;
+      border: 1px solid #fff;
+      background: #000;
+      color: #fff;
+      font-family: var(--font-px);
+      font-size: 13px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: #fff; color: #000; }
+
+    .modal-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 10px 0 12px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.86);
+      line-height: 1.55;
+    }
+
+    .modal-sandbox {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line-strong);
+      background: #08080a;
+    }
+
+    .sb-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .sb-preset-btn {
+      padding: 4px 10px;
+      background: #000;
+      color: #d4d4d4;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-family: var(--font-px);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .sb-preset-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+
+    .modal-sandbox textarea {
+      width: 100%;
+      padding: 8px 10px;
+      margin: 8px 0;
+      background: #000;
+      border: 1px solid var(--line-strong);
+      color: #fff;
+      font-family: var(--font-px);
+      font-size: 13px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .sb-hit {
+      padding: 6px 10px;
+      margin-top: 5px;
+      border-left: 3px solid #fff;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+    }
+    .sb-hit.FORBIDDEN { border-left-color: #fff; background: #fff; color: #000; }
+    .sb-hit.PENDING { border-left-style: dashed; color: #d4d4d4; }
+    .sb-hit.FACT { border-left-color: #7a7a7a; color: #a3a3a3; }
+
+    .modal-honesty {
+      padding: 10px 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+
+    .sim-cells {
+      display: grid;
+      grid-template-columns: repeat(25, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .sim-cell {
+      height: 24px;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .sim-cell.done { background: #fff; color: #000; border-color: #fff; }
+    .sim-cell.skip { background: #444; color: #fff; border-color: #777; }
+    .sim-cell.crash { background: #000; color: #fff; border: 2px dashed #fff; }
+
+    @media (max-width: 980px) {
+      .kimi-nav { padding: 0 18px; }
+      .nav-links { gap: 10px; }
+      .shuffle-link { font-size: 12px; padding: 4px 6px; }
+      .act-layer, #actHero { padding: 74px 20px 62px; }
+      .kimi-5col { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .exp-dual { grid-template-columns: 1fr; }
+      .hero-bottom-row { flex-direction: column; align-items: flex-start; }
+      .hero-right-call { text-align: left; }
+      #ribbonHud { grid-template-columns: 1fr; gap: 8px; bottom: 56px; }
+      .bot-corners { left: 18px; right: 18px; }
+      .values-grid { grid-template-columns: 1fr 32px 1fr; font-size: 13px; }
+      .sim-cells { grid-template-columns: repeat(10, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="asciiCurtain" aria-hidden="true"></div>
+
+  <div id="track">
+    <main class="stage" id="stage">
+      <!-- Real-time 1-Bit Bayer Ordered-Dither Pixel Background -->
+      <canvas id="ditherBg"></canvas>
+
+      <!-- Horizontal Rule for 3x2 Grid -->
+      <div id="rule"></div>
+
+      <!-- Three.js 3D Spiral Ribbon & Landed 3x2 Works Grid -->
+      <canvas id="gl"></canvas>
+
+      <!-- ==================== KIMI TOP BAR ==================== -->
+      <header class="kimi-nav">
+        <div class="nav-brand" id="navHome" title="返回首屏">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="#fff" stroke-width="1.5" />
+            <path d="M5 8h10M4 12h14M6 16h11" stroke="#fff" stroke-width="2" />
+            <circle cx="16" cy="9" r="3.5" fill="#000" />
+          </svg>
+          <span>ZHOU RUI 作品集</span>
+        </div>
+
+        <nav class="nav-links" aria-label="主导航">
+          <button class="shuffle-link active" data-goto="0.00" data-label="首屏探索"></button>
+          <button class="shuffle-link" data-goto="0.19" data-label="工程观"></button>
+          <button class="shuffle-link" data-goto="0.34" data-label="实战实绩"></button>
+          <button class="shuffle-link" data-goto="0.58" data-label="3D 作品流"></button>
+          <button class="shuffle-link" data-goto="0.86" data-label="全部作品"></button>
+          <button class="shuffle-link" data-goto="0.98" data-label="联系我"></button>
+        </nav>
+      </header>
+
+      <!-- ==================== ACT 0: KIMI PORTHOLE HERO (p: 0.00 -> 0.13) ==================== -->
+      <section class="act-layer on" id="actHero">
+        <div class="hero-top-copy">
+          <h1 class="hero-en" id="scrambleEn">ZHOU RUI.DEV</h1>
+          <div class="hero-cn" id="scrambleCn">把一线 AI 摩擦，
+变成可交付工程</div>
+        </div>
+
+        <div class="pixel-hub" role="group" aria-label="快捷入口">
+          <button class="hub-btn" data-goto="0.19">&lt;&lt;&lt; AI 工程观</button>
+          <button class="hub-btn" data-goto="0.86">浏览 [8 项完整作品]</button>
+          <button class="hub-btn" id="heroGithubBtn">GITHUB 源码 &gt;&gt;&gt;</button>
+        </div>
+
+        <div class="hero-bottom-row">
+          <div class="hero-left-note">
+            <strong>2027 届软件工程 · AI Native 全栈 &amp; FDE</strong>
+            <p>北京礼渔科技 5 个月一线 AI Agent 交付实习 · 深圳 / 北京每周可到岗 5 天 · 重度使用 Claude Code / Codex / Cursor 并坚持逐行审计。</p>
+          </div>
+          <div class="hero-right-call">
+            <div class="sub">Ship Real AI</div>
+            <div class="sub">Build Audited Systems</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ACT 1: KIMI VALUES MATRIX (p: 0.13 -> 0.27) ==================== -->
+      <section class="act-layer" id="actValues">
+        <div class="values-box">
+          <h2 class="values-heading">Build Audited AI Systems</h2>
+          <p class="values-sub">为什么我把 AI 当工程杠杆，而不是黑盒生成器</p>
+
+          <div class="values-grid">
+            <div class="v-old">黑盒复制生成代码</div><div class="v-arrow">…&gt;</div><div class="v-new">SPEC 拆解 + 逐行审计</div>
+            <div class="v-old">模型幻觉与裸数字裸奔</div><div class="v-arrow">…&gt;</div><div class="v-new">三态事实护栏 Hook 拦截</div>
+            <div class="v-old">接口限流即任务崩溃</div><div class="v-arrow">…&gt;</div><div class="v-new">MCP 降级 + 显式边界披露</div>
+            <div class="v-old">一次性聊天脚本</div><div class="v-arrow">…&gt;</div><div class="v-new">可复用 Skill + 自动化质检门禁</div>
+            <div class="v-old">纸上谈兵堆砌简历</div><div class="v-arrow">…&gt;</div><div class="v-new">真一线交付 + 公开已知局限</div>
+          </div>
+
+          <div class="about-strip">
+            <span>院校：集宁师范学院 · 软件工程（2027 届）</span>
+            <span>核心栈：Java 17 · Spring Boot 3.5 · Vue3 · Python · Node.js · MCP · Agent</span>
+            <span>ACM 算法社团成员</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ACT 2: < 实战实绩 > 5-COLUMN + EXP (p: 0.27 -> 0.42) ==================== -->
+      <section class="act-layer" id="actMetrics">
+        <div class="metrics-wrap">
+          <h2 class="sec-bracket-title">&lt; 实战实绩与经历 &gt;</h2>
+
+          <div class="kimi-5col">
+            <div class="m-col">
+              <div class="m-num" data-target="8" data-suffix="">0</div>
+              <div class="m-rule"></div>
+              <div class="m-title">项企业级工程交付</div>
+              <div class="m-desc">官网、GEO 闭环、合规护栏、多 Agent、视频质检、B2B 寻客、微信读取、全栈后台全部落地</div>
+            </div>
+            <div class="m-col">
+              <div class="m-num" data-target="60" data-suffix="+">0</div>
+              <div class="m-rule"></div>
+              <div class="m-title">个全栈 REST 接口</div>
+              <div class="m-desc">Spring Boot 3.5 + Vue3 独立落地，5 Maven 模块、40 余张业务表</div>
+            </div>
+            <div class="m-col">
+              <div class="m-num" data-target="4" data-suffix=" 平台">0</div>
+              <div class="m-rule"></div>
+              <div class="m-title">企业 GEO 增长闭环</div>
+              <div class="m-desc">自动诊断豆包/DeepSeek/千问/元宝收录短板 → 建官网 + 合规投放，豆包已可检出原公司</div>
+            </div>
+            <div class="m-col">
+              <div class="m-num" data-target="200" data-suffix="+">0</div>
+              <div class="m-rule"></div>
+              <div class="m-title">家结构化企业线索</div>
+              <div class="m-desc">573 行四维打分模型 + 企查查 MCP 切 Web 降级 + 企微 45009 重试</div>
+            </div>
+            <div class="m-col">
+              <div class="m-num" data-target="9" data-suffix=" Skill">0</div>
+              <div class="m-rule"></div>
+              <div class="m-title">视频与咨询 Skill 矩阵</div>
+              <div class="m-desc">沉淀 WorkBuddy 9 技能视频工具箱 + 大华 6 专业域 7-Agent / 9 MCP 套件</div>
+            </div>
+          </div>
+
+          <div class="exp-dual">
+            <div class="exp-box">
+              <div class="exp-box-head">
+                <strong>北京礼渔科技有限公司 · AI 应用工程 &amp; FDE 实习生</strong>
+                <span>2026.07 – 至今</span>
+              </div>
+              <p>企业级 AI Agent 落地服务商。独立搭建上线公司官网 liyuinfo.com；搭建「4 平台短板诊断 → 三态合规护栏 → 渠道投放」企业 GEO 增长闭环并推动豆包可检出原公司；将 Codex 视频剪辑沉淀为内部 9 技能工具箱；负责大华 7-Agent / 9 MCP 降级验证、微信 4.1 本地聊天读取与 AI 纪要工具及线索限流流水线。</p>
+            </div>
+            <div class="exp-box">
+              <div class="exp-box-head">
+                <strong>智慧农业管理系统 · 独立全栈开发</strong>
+                <span>2026.03 – 2026.06</span>
+              </div>
+              <p>Java 17 + Spring Boot 3.5 + MyBatis-Plus + Spring Security + Vue3 + DeepSeek API。实现 JWT 三重过滤链、仓储汇总/批次/流水三层模型、AOP @Log 审计及 120s 推理超时业务分析。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ACT 3: 3D RIBBON LIVE SYNC HUD (p: 0.44 -> 0.77) ==================== -->
+      <div id="ribbonHud">
+        <div class="hud-tag" id="hudIdx">PASSING 01 / 08</div>
+        <div>
+          <div class="hud-title" id="hudTitle">01 · Liyuinfo.com · 礼渔科技线上官网实盘交付</div>
+          <div class="hud-desc" id="hudDesc">公网备案生产站 (liyuinfo.com) · Nginx 语义化直出 · JSON-LD 结构化数据 · FAQ 7 分类检索</div>
+        </div>
+        <button class="px-btn" id="hudInspectBtn">查看详拆 &gt;</button>
+      </div>
+
+      <!-- ==================== ACT 4: LANDED 4x2 GRID BANNER (p: 0.80 -> 0.92) ==================== -->
+      <div id="gridBanner">
+        <div class="gb-top">&lt; 8 项完整作品展格 &gt;</div>
+        <div class="gb-sub">4×2 全量工程作品库 · 点击任意卡片查看 STAR 详拆与实时交互沙盒</div>
+      </div>
+
+      <!-- ==================== ACT 5: KIMI FINALE CTA (p: 0.93 -> 1.00) ==================== -->
+      <section class="act-layer" id="actFinale">
+        <div class="finale-box">
+          <div class="finale-kicker">&lt; READY TO SHIP · 2027 届随时到岗 &gt;</div>
+          <h2 class="finale-title">期待与你并肩交付<br />下一个真实可用的 AI 产品</h2>
+          <p class="finale-meta">
+            期望城市：深圳 / 北京（每周可到岗 5 天） · 期望岗位：AI Native 全栈开发 / AI Agent 工程 / 技术型 FDE<br />
+            邮箱：15049531196@163.com · 欢迎现场代码走查或命题实操
+          </p>
+          <div class="finale-actions">
+            <button class="px-btn solid" id="finaleCopyEmail">复制联系邮箱 &gt;</button>
+            <a class="px-btn" id="finaleGithub" href="https://github.com/zhourui-ai" target="_blank" rel="noreferrer">访问 GitHub 主页 &gt;</a>
+            <button class="px-btn" data-goto="0.86">&lt; 返回 4×2 作品展格</button>
+          </div>
+          <div class="finale-foot">
+            <span>© 2026 ZHOU RUI</span>
+            <span>FUSION PIXEL 12PX × BAYER DITHER × THREE.JS 3D RIBBON</span>
+            <span>零虚标 · 每一项均可翻代码复现</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom HUD & Scroll Cue -->
+      <div class="scroll-cue" id="scrollCue">
+        <span>^^^</span>
+        <span id="cueLabel">滑动开启探索</span>
+      </div>
+
+      <div class="bot-corners">
+        <span id="actReadout">[ 00 / 05 ] 舷窗启程</span>
+        <button class="tour-toggle" id="autoPlayBtn">AUTO TOUR &gt;</button>
+      </div>
+
+      <!-- Cursor-Following Inverted Pill for Landed 3x2 Grid -->
+      <div id="name"></div>
+    </main>
+  </div>
+
+  <!-- ==================== KIMI TERMINAL CASE STUDY + LIVE SANDBOX MODAL ==================== -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-top">
+        <div>
+          <div id="mMeta" style="font-size:12px;color:var(--muted);margin-bottom:5px;"></div>
+          <h2 id="mTitle" style="font-size:21px;font-weight:400;line-height:1.35;"></h2>
+        </div>
+        <button class="modal-close" id="mClose">[ ESC / 关闭 ]</button>
+      </div>
+      <p id="mDesc" style="font-size:13.5px;line-height:1.65;color:rgba(255,255,255,0.84);"></p>
+      <ul class="modal-list" id="mList"></ul>
+      <div class="modal-sandbox" id="mSandbox"></div>
+      <div class="modal-honesty" id="mHonesty"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <a class="px-btn solid" id="mRepo" target="_blank" rel="noreferrer">打开 GitHub 源码 &gt;</a>
+        <button class="px-btn" id="mCopyEmail">复制邮箱 · 15049531196@163.com</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const $ = id => document.getElementById(id);
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const mix = (a, b, t) => a + (b - a) * t;
+    const ease = t => t * t * (3 - 2 * t);
+    const out = t => 1 - (1 - t) ** 3;
+    const span = (p, a, b) => clamp((p - a) / (b - a));
+    const bell = (p, a, b, c, d) => span(p, a, b) * (1 - span(p, c, d));
+
+    const GITHUB_PROFILE = 'https://github.com/zhourui-ai';
+    const TOOLKIT_TREE = `${GITHUB_PROFILE}/ai-engineering-toolkit/tree/main`;
+    const farmImg = new Image();
+    farmImg.src = './assets/farm-architecture.png';
+    const liyuImg = new Image();
+    liyuImg.src = './assets/liyuinfo-live.png';
+
+    /* ==================== 1. KIMI SLOT-REEL NAV INIT & TEXT SCRAMBLE ==================== */
+    const navLinks = Array.from(document.querySelectorAll('.shuffle-link'));
+    navLinks.forEach(btn => {
+      const label = btn.dataset.label || '';
+      btn.innerHTML = Array.from(label)
+        .map((ch, idx) =>
+          ch === ' '
+            ? '<span style="display:inline-block;width:0.45em;"></span>'
+            : `<span class="shuffle-char"><span style="transition-delay:${idx * 22}ms"><span>${ch}</span><span>${ch}</span></span></span>`
+        )
+        .join('');
+    });
+
+    function scrambleReveal(el, finalText, durationMs = 700) {
+      const chars = '#$@%&01/\\<>[]*+=-_';
+      const start = performance.now();
+      function step(now) {
+        const ratio = clamp((now - start) / durationMs);
+        const locked = Math.floor(ratio * finalText.length);
+        let outStr = '';
+        for (let i = 0; i < finalText.length; i++) {
+          if (i < locked || finalText[i] === ' ' || finalText[i] === '\n') outStr += finalText[i];
+          else outStr += chars[Math.floor(Math.random() * chars.length)];
+        }
+        el.textContent = outStr;
+        if (ratio < 1) requestAnimationFrame(step);
+        else el.textContent = finalText;
+      }
+      requestAnimationFrame(step);
+    }
+    scrambleReveal($('scrambleEn'), 'ZHOU RUI.DEV', 760);
+    setTimeout(() => scrambleReveal($('scrambleCn'), '把一线 AI 摩擦，\n变成可交付工程', 860), 220);
+
+    /* ==================== 2. FULL-SCREEN ASCII DISSOLVE TRANSITION ==================== */
+    let asciiTimer = 0;
+    function flashAsciiCurtain() {
+      const el = $('asciiCurtain');
+      const glyphs = ' .:-=+*#%@01/\\';
+      const cols = Math.ceil(window.innerWidth / 12);
+      const rows = Math.ceil(window.innerHeight / 18);
+      let frame = 0;
+      clearInterval(asciiTimer);
+      el.style.opacity = '0.92';
+      asciiTimer = setInterval(() => {
+        frame++;
+        let txt = '';
+        const density = frame <= 2 ? 0.52 : 0.22;
+        for (let r = 0; r < rows; r++) {
+          let line = '';
+          for (let c = 0; c < cols; c++) {
+            line += Math.random() < density ? glyphs[Math.floor(Math.random() * glyphs.length)] : ' ';
+          }
+          txt += line + '\n';
+        }
+        el.textContent = txt;
+        if (frame >= 4) {
+          clearInterval(asciiTimer);
+          el.style.opacity = '0';
+        }
+      }, 48);
+    }
+
+    /* ==================== 3. REAL-TIME 1-BIT BAYER 4x4 ORDERED-DITHER CANVAS ==================== */
+    const ditherCanvas = $('ditherBg');
+    const dCtx = ditherCanvas.getContext('2d', { alpha: false });
+    const DW = 260, DH = 146;
+    ditherCanvas.width = DW;
+    ditherCanvas.height = DH;
+    const dImg = dCtx.createImageData(DW, DH);
+    const dData = dImg.data;
+    const BAYER4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    // Precompute deterministic starfield
+    const stars = Array.from({ length: 120 }, (_, i) => ({
+      x: ((i * 73.13) % 1) * DW,
+      y: ((i * 41.79) % 1) * DH,
+      b: 0.35 + ((i * 19.3) % 0.65)
+    }));
+
+    let mx = 0, my = 0;
+    addEventListener('pointermove', e => {
+      mx = (e.clientX / window.innerWidth - 0.5) * 2;
+      my = (e.clientY / window.innerHeight - 0.5) * 2;
+    }, { passive: true });
+
+    function renderDither(pp, t) {
+      const wAct0 = 1 - span(pp, 0.09, 0.145);
+      const wAct1 = bell(pp, 0.125, 0.16, 0.255, 0.29);
+      const wStars = 1 - wAct0 * 0.7;
+      const zoom = 1 + span(pp, 0, 0.13) * 2.4; // Cockpit camera zoom toward Moon!
+
+      const cx = DW * 0.5 - mx * 6;
+      const cy = DH * 0.5 - my * 4;
+
+      for (let y = 0; y < DH; y++) {
+        const ny = (y - cy) / (DH * 0.5);
+        const by = y & 3;
+        for (let x = 0; x < DW; x++) {
+          const nx = (x - cx) / (DH * 0.5); // aspect-locked coordinates
+          const r = Math.hypot(nx, ny);
+          let lum = 0.0;
+
+          // Act 0: Kimi Spaceship Cockpit Porthole + Spinning Dithered Moon
+          if (wAct0 > 0.01) {
+            const rz = r / zoom;
+            const portholeR = 0.74;
+            let l0 = 0.0;
+            if (rz > portholeR) {
+              // Metallic cockpit interior framing with directional rim light
+              const rim = Math.exp(-Math.pow((rz - portholeR) * 14, 2)) * 0.75;
+              const panel = (0.14 + 0.16 * Math.max(0, -nx * 0.7 - ny * 0.5)) * (1 - clamp((rz - 1.4) * 0.7));
+              const rib = (Math.abs(nx) > 1.1 && Math.abs(ny) < 0.45 && (Math.abs(ny) % 0.18 < 0.03)) ? 0.25 : 0;
+              const seat = (ny > 0.42 && Math.abs(nx) > 0.35 && Math.abs(nx) < 0.95) ? 0.28 * (1 - (ny - 0.42)) : 0;
+              l0 = clamp(panel + rim + rib + seat, 0, 0.82);
+            } else {
+              // Spinning Lunar Sphere inside porthole
+              const moonR = 0.17 * zoom;
+              if (r < moonR) {
+                const ux = nx / moonR, uy = ny / moonR;
+                const uz = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy));
+                const lon = Math.atan2(ux, uz) + t * 0.22;
+                const crater = 0.5 + 0.28 * Math.sin(lon * 5 + uy * 4) * Math.cos(uy * 7 - lon * 3) + 0.15 * Math.sin(lon * 11);
+                const sun = clamp(ux * -0.5 + uy * -0.35 + uz * 0.78, 0.08, 1);
+                l0 = sun * crater * 0.95;
+              }
+            }
+            lum += l0 * wAct0;
+          }
+
+          // Act 1: Dramatic Bayer-Dithered Pixel Wings flanking center corridor (Kimi Values homage!)
+          if (wAct1 > 0.01) {
+            const absX = Math.abs(nx);
+            if (absX > 0.48) {
+              const streak = Math.sin((ny * 6.5 - absX * 4.2) + t * 0.8) * 0.5 + 0.5;
+              const feather = Math.cos(ny * 11.0 + absX * 5.0 - t * 0.5) * 0.5 + 0.5;
+              const envelope = clamp((absX - 0.48) * 1.15, 0, 1) * Math.exp(-Math.pow(ny * 0.95, 2));
+              lum += (streak * 0.65 + feather * 0.35) * envelope * 0.78 * wAct1;
+            }
+          }
+
+          // Act 2–5: Subtle architectural monochrome horizon glow
+          if (pp > 0.26) {
+            const horizon = Math.exp(-Math.pow((ny - 0.92) * 2.2, 2)) * 0.14;
+            lum += horizon;
+          }
+
+          const threshold = (BAYER4[by][x & 3] + 0.5) / 16.0;
+          const on = lum > threshold ? (lum > 0.62 ? 235 : 138) : 0;
+          const idx = (y * DW + x) * 4;
+          dData[idx] = on;
+          dData[idx + 1] = on;
+          dData[idx + 2] = on;
+          dData[idx + 3] = 255;
+        }
+      }
+
+      // Crisp pixel stars in space background
+      if (wStars > 0.1) {
+        for (const st of stars) {
+          const sx = Math.floor((st.x + mx * 4 + DW) % DW);
+          const sy = Math.floor((st.y + my * 3 + DH) % DH);
+          const idx = (sy * DW + sx) * 4;
+          if (dData[idx] === 0 && (Math.sin(t * 2 + st.x) * 0.5 + 0.5) < st.b) {
+            const v = Math.floor(170 * wStars);
+            dData[idx] = v; dData[idx + 1] = v; dData[idx + 2] = v;
+          }
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+    }
+
+    /* ==================== 4. 8 MONOCHROME-NOIR LIVE SOFTWARE UI CARDS (STAR FRAMEWORK) ==================== */
+    const WORK = [
+      {
+        id: 'liyuinfo',
+        title: '01 · Liyuinfo.com Live',
+        shortCn: '礼渔科技企业官网实盘搭建与上线',
+        hudDesc: '公网备案生产站 (https://liyuinfo.com) · Nginx 语义化直出 · JSON-LD 结构化数据 · FAQ 7 分类检索',
+        meta: 'PRODUCTION LIVE · HTTPS://LIYUINFO.COM · 京ICP备2024097651号-4',
+        desc: '面向企业级 AI Agent 服务商（北京礼渔科技）从零搭建并上线生产官网，同时承担豆包等大模型搜索的权威官网信源基座。',
+        bullets: [
+          '[S] 痛点：公司缺少统一对外展示算力/模型/Agent/FDE 四层能力的官网，且豆包等 AI 搜索强依赖企业权威官网信源',
+          '[T] 目标：交付可直接面向客户预约与 AI 爬虫稳定索引的轻量化、高交互生产官网',
+          '[A] 行动：采用 Nginx 直出语义化 HTML5（拒绝空壳 CSR 利于爬虫收录），构建旋转四面体视觉、4 产品线/6 案例卡片、独立 faq.html 7 分类检索页，并埋入 Organization JSON-LD 结构化数据',
+          '[R] 结果：网站已在公网正式备案上线（https://liyuinfo.com）稳定运行，成为公司商机承接入口与豆包 GEO 收录核心官网信源'
+        ],
+        honesty: '线上可实时验证：点击下方主按钮即可直接访问 https://liyuinfo.com 查看真实线上页面与 faq.html 检索功能。',
+        repo: 'https://liyuinfo.com',
+        repoLabel: '访问线上官网 liyuinfo.com >',
+        draw: (ctx, W, H) => {
+          ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(20, 20, W - 40, 44);
+          ctx.fillStyle = '#000000'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> HTTPS://LIYUINFO.COM  ·  PRODUCTION LIVE  ·  200 OK', 36, 49);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(42, 78, W - 84, H - 176);
+          if (liyuImg.complete && liyuImg.naturalWidth > 0) {
+            const bw = W - 92, bh = H - 184;
+            const sc = Math.min(bw / liyuImg.naturalWidth, bh / liyuImg.naturalHeight);
+            const dw = liyuImg.naturalWidth * sc, dh = liyuImg.naturalHeight * sc;
+            ctx.drawImage(liyuImg, (W - dw) / 2, 82 + (bh - dh) / 2, dw, dh);
+          }
+          ctx.fillStyle = '#ffffff'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('01 / LIYUINFO.COM LIVE', 42, H - 48);
+          ctx.fillStyle = '#7a7a7a'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('NGINX · JSON-LD · LIVE', W - 295, H - 48);
+        }
+      },
+      {
+        id: 'geo',
+        title: '02 · Enterprise GEO Loop',
+        shortCn: '企业 GEO AI 增长闭环（诊断→投放→提效）',
+        hudDesc: '4 平台×25 题短板自动诊断 · JSONL 断点续跑 · 官网+多渠道定向投放 · 推动豆包可检出原公司',
+        meta: 'STAR GROWTH LOOP · 4 PLATFORMS × 25 QUESTIONS · JSONL CHECKPOINT',
+        desc: '通过 AI 自动化跨平台调研诊断各模型收录短板，定位最优投放渠道并定向铺量，实现企业在大模型搜索中的品牌可见度提升。',
+        bullets: [
+          '[S] 痛点：公司在豆包/DeepSeek/千问/元宝中缺乏行业词收录，不知哪些平台覆盖弱、该往哪些权威信源渠道发文',
+          '[T] 目标：搭建数据驱动的 AI 自动化 GEO 诊断与定向投放工作流，精准补齐短板平台并提升公司知名度',
+          '[A] 行动：构建 4 平台×25 题 JSONL 断点续跑与单题隔离重试诊断流水线，量化定位各平台信源偏好（豆包强认官网/元宝快引公众号）；协同 liyuinfo.com 官网与 10 篇选型/科普矩阵定向投放',
+          '[R] 结果：完成 100 次自动化摸底并沉淀 4 份覆盖率矩阵，投放后当前在豆包中搜索已可直接检出原公司（礼渔科技）名称与业务'
+        ],
+        honesty: '实证与边界：本地沉淀 4 平台真实采集覆盖率 Excel（通义千问 88% / DeepSeek 84% / 豆包 76% / 元宝 72%）；大模型线上收录随平台算法动态变化，需定期重跑复测。',
+        repo: `${TOOLKIT_TREE}/geo-eval-pipeline`,
+        draw: (ctx, W, H, t) => {
+          ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(20, 20, W - 40, 44);
+          ctx.fillStyle = '#000000'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> GEO LOOP: DIAGNOSE(4x25) -> TARGETED PUBLISH -> VERIFY', 34, 49);
+
+          const bars = [
+            ['通义千问', 88, '#ffffff'],
+            ['DeepSeek', 84, '#d4d4d4'],
+            ['豆包(已收录)', 76, '#ffffff'],
+            ['腾讯元宝', 72, '#8a8a8a']
+          ];
+          bars.forEach(([name, val, col], i) => {
+            const y = 86 + i * 52;
+            ctx.fillStyle = '#fff'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(name, 42, y + 23);
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.strokeRect(198, y + 3, W - 300, 24);
+            const blocks = Math.round((val / 100) * 20);
+            for (let b = 0; b < blocks; b++) {
+              ctx.fillStyle = col;
+              ctx.fillRect(203 + b * ((W - 314) / 20), y + 7, ((W - 314) / 20) - 4, 16);
+            }
+            ctx.fillStyle = '#fff'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(`${val}%`, W - 88, y + 23);
+          });
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.strokeRect(42, 312, W - 84, 78);
+          const blink = Math.floor(t * 2) % 2 === 0 ? '■' : '□';
+          ctx.fillStyle = '#ffffff'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText(`${blink} RESULT: 豆包检索已可检出原公司 (礼渔科技)`, 60, 344);
+          ctx.fillStyle = '#a8a8a8';
+          ctx.fillText('▸ 策略匹配: 豆包认官网 · 元宝引公众号 · DeepSeek/千问看第三方社区', 60, 376);
+
+          ctx.fillStyle = '#ffffff'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('02 / ENTERPRISE GEO LOOP', 42, H - 48);
+          ctx.fillStyle = '#7a7a7a'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('JSONL · 4x25 · 豆包收录', W - 300, H - 48);
+        }
+      },
+      {
+        id: 'guardrail',
+        title: '03 · Content Guardrail',
+        shortCn: 'AI 输出三态事实合规护栏与发布前 Hook',
+        hudDesc: '195 行 Python 规则引擎 · 全半角归一化 · 裸数字无出处告警 · 发布前 Hook 自动拦截',
+        meta: 'PYTHON · 195 LINES · OUTPUT GUARDRAILS · PRE-PUBLISH HOOK',
+        desc: '作为 GEO 与企业 AI 撰稿链路的安全门禁，独立实现三态事实校验引擎与发布前 Hook 自动拦截器，阻断幻觉与违规声明上线。',
+        bullets: [
+          '[S] 痛点：大模型批量生成 GEO 软文与方案时易出现口径漂移、绝对化禁用词（如“100%零幻觉”）及无出处裸数字',
+          '[T] 目标：在内容发布前建立确定性自动化合规闸门，区分硬拦截、待人工核实与已核实标准口径',
+          '[A] 行动：独立编写 195 行 check_compliance.py，实现三态 facts.json 基准库、全半角/空白归一化、裸数字无来源告警及 md/docx(段落+表格)/stdin 多通道 Hook 接入',
+          '[R] 结果：全量 10 篇对外选型指南与科普文发布前 100% 过检拦截，彻底消除违规表述上线风险'
+        ],
+        honesty: '已知局限（已写进原 README）：当前为纯规则子串匹配，对否定句（如“并非 100% 零幻觉”）存在误报；语义级判断需接入轻量判别模型。',
+        repo: `${TOOLKIT_TREE}/content-guardrail`,
+        draw: (ctx, W, H, t) => {
+          ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(20, 20, W - 40, 44);
+          ctx.fillStyle = '#000000'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> python check_compliance.py draft.docx --json', 36, 49);
+
+          const rows = [
+            { inv: true,  tag: '[FORBIDDEN]', txt: '硬拦截: 命中禁用词 "100%零幻觉 / 全球第一"' },
+            { inv: false, tag: '[PENDING]  ', txt: '待核实: 裸数字 "75%" 缺少公开报道来源' },
+            { inv: false, tag: '[VERIFIED] ', txt: '已核实: "三阶段多 Agent + 结构化交接包"' }
+          ];
+          rows.forEach((r, i) => {
+            const y = 96 + i * 100;
+            ctx.fillStyle = r.inv ? '#ffffff' : 'rgba(255,255,255,0.06)';
+            ctx.fillRect(42, y, W - 84, 78);
+            ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.strokeRect(42, y, W - 84, 78);
+            ctx.fillStyle = r.inv ? '#000000' : '#ffffff';
+            ctx.font = '20px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(r.tag, 60, y + 32);
+            ctx.fillStyle = r.inv ? '#000000' : '#b8b8b8';
+            ctx.fillText(r.txt, 60, y + 62);
+          });
+          const sy = 90 + ((t * 100) % 305);
+          ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(42, sy, W - 84, 2);
+
+          ctx.fillStyle = '#ffffff'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('03 / CONTENT GUARDRAIL', 42, H - 48);
+          ctx.fillStyle = '#7a7a7a'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('HOOK · 195 LINES', W - 240, H - 48);
+        }
+      },
+      {
+        id: 'agent',
+        title: '04 · 7-Agent FDE Suite',
+        shortCn: '多 Agent 咨询套件与 MCP 容错交付',
+        hudDesc: '大华国际 6 专业域 5 套 SOP · 结构化 Hand-off 交接包 · 9 企业 MCP 不可用降级披露',
+        meta: 'MULTI-AGENT · 5 SOP · 9 ENTERPRISE MCP',
+        desc: '面向咨询行业六大专业域，交付 7-Agent 三阶段编排规范，打通 9 个企业数据 MCP 幂等集成及限流降级路径。',
+        bullets: [
+          '[S] 痛点：咨询项目跨财务/法务/行业多域协作，长上下文直接拼接易失真，且外部工商 MCP 限流会导致整条链路崩溃',
+          '[T] 目标：将 6 大咨询专业域拆解为稳定可复用的多 Agent 交付 SOP，并保证外部接口不可用时仍能合规交付',
+          '[A] 行动：设计 7-Agent 三阶段流转与结构化 Hand-off JSON 交接包；配置 9 个企业数据 MCP 幂等合并及「仅用客户材料 + 首页边界披露」降级策略',
+          '[R] 结果：落地 5 套标准化咨询 SOP 与 docx/pptx/xlsx 交付件脚本，完成客户侧模拟数据全链路闭环演示验收'
+        ],
+        honesty: '职责边界：运行时底座为公司 WorkBuddy 插件与阿里云百炼 MCP（非本人自研底层引擎）；本人负责业务 SOP 拆解、7 Agent 规范路由、MCP 降级验证与客户演示。',
+        repo: `${TOOLKIT_TREE}/multi-agent-sop-patterns`,
+        draw: (ctx, W, H, t) => {
+          ctx.fillStyle = '#f5f5f5'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#000'; ctx.font = '20px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('DAHUA CONSULTING SUITE v1.1.1  ·  7 AGENTS / 9 MCP', 42, 58);
+          ctx.beginPath(); ctx.moveTo(42, 76); ctx.lineTo(W - 42, 76); ctx.stroke();
+
+          const nodes = [
+            { x: 118, y: 245, w: 110, h: 64, lbl: 'LEAD', sub: 'ROUTER', inv: true },
+            { x: 340, y: 162, w: 120, h: 58, lbl: 'P1-PLAN', sub: 'PARALLEL', inv: false },
+            { x: 340, y: 328, w: 120, h: 58, lbl: 'P1-DOCS', sub: 'PARALLEL', inv: false },
+            { x: 565, y: 245, w: 130, h: 68, lbl: 'HAND-OFF', sub: 'JSON PACK', inv: true },
+            { x: 765, y: 245, w: 112, h: 64, lbl: 'DELIVER', sub: 'PPT/DOCX', inv: false }
+          ];
+          const edges = [[0,1],[0,2],[1,3],[2,3],[3,4]];
+          ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+          edges.forEach(([a,b]) => {
+            ctx.beginPath(); ctx.moveTo(nodes[a].x, nodes[a].y); ctx.lineTo(nodes[b].x, nodes[b].y); ctx.stroke();
+            const frac = (t * 0.55 + a * 0.2) % 1;
+            const px = mix(nodes[a].x, nodes[b].x, frac), py = mix(nodes[a].y, nodes[b].y, frac);
+            ctx.fillStyle = '#000'; ctx.fillRect(px - 6, py - 6, 12, 12);
+          });
+          nodes.forEach(n => {
+            ctx.fillStyle = n.inv ? '#000' : '#fff';
+            ctx.fillRect(n.x - n.w/2, n.y - n.h/2, n.w, n.h);
+            ctx.strokeStyle = '#000'; ctx.strokeRect(n.x - n.w/2, n.y - n.h/2, n.w, n.h);
+            ctx.fillStyle = n.inv ? '#fff' : '#000';
+            ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace'; ctx.textAlign = 'center';
+            ctx.fillText(n.lbl, n.x, n.y - 2);
+            ctx.font = '13px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(n.sub, n.x, n.y + 20);
+          });
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#000'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('04 / 7-AGENT FDE SUITE', 42, H - 48);
+          ctx.font = '17px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('MCP FALLBACK + BOUNDARY', W - 310, H - 48);
+        }
+      },
+      {
+        id: 'video',
+        title: '05 · AI Video Pipeline',
+        shortCn: '程序化视频剪辑与自动化质检工具箱',
+        hudDesc: 'Codex → WorkBuddy 9 技能工具箱 · video_tools.py 5 命令 CLI · JSON-RPC MCP 冒烟 · HTTP 206 预览',
+        meta: 'PYTHON · NODE.JS · REMOTION / HYPERFRAMES · FFMPEG · JSON-RPC 2.0 MCP',
+        desc: '把依赖人工逐帧操作的公司口播剪辑与 MG 动效流程，沉淀为公司 WorkBuddy 可复用的程序化视频生产与自动化质检工作流。',
+        bullets: [
+          '[S] 痛点：公司口播与 MG 动效高度依赖人工剪辑，一次性对话产出难以复用到团队 WorkBuddy，且黑帧/音画漂移缺少自动门禁',
+          '[T] 目标：沉淀一套标准化、可复用、带自动化成片质检与本地预览的内部程序化视频生产工具箱',
+          '[A] 行动：研发 video_tools.py 5 命令 CLI（doctor/scaffold/faster-whisper 转写/SHA256 素材台账/verify 全解码+黑帧+响度门禁）；手写 JSON-RPC 2.0 客户端测 EffectCraft/FilmCraft MCP 与 127.0.0.1 HTTP 206 预览服务',
+          '[R] 结果：完成 9 技能工具箱迁移与 NTFS 依赖隔离，自动化构建 13 场 60fps Remotion 工程（22,090 帧）与 13 段 91 秒动效卡，全解码 0 报错/0 黑帧通过'
+        ],
+        honesty: '职责边界：Remotion/HyperFrames/ADU/Craft/faster-whisper 为外部/开源引擎；本人负责 video-producer 规范编排、video_tools.py/mcp_smoke.py/serve-preview.mjs/workbuddy_build.py 脚本研发与全链路验收。',
+        repo: `${TOOLKIT_TREE}/video-verify-kit`,
+        draw: (ctx, W, H, t) => {
+          ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(20, 20, W - 40, 44);
+          ctx.fillStyle = '#000000'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> python video_tools.py verify final.mp4 --fps 30', 36, 49);
+
+          const tracks = [
+            { lbl: 'V1 PRESENTER', segs: [[0.0, 0.98, false]] },
+            { lbl: 'V2 REMOTION ', segs: [[0.05, 0.28, true], [0.33, 0.56, true], [0.62, 0.92, true]] },
+            { lbl: 'S1 WHISPER  ', segs: [[0.02, 0.18, false], [0.21, 0.42, false], [0.46, 0.71, false], [0.74, 0.95, false]] },
+            { lbl: 'A1 SFX / MIX', segs: [[0.10, 0.16, true], [0.34, 0.40, true], [0.64, 0.70, true], [0.85, 0.91, true]] }
+          ];
+          const tx = 200, tw = W - 246;
+          tracks.forEach((tr, i) => {
+            const y = 92 + i * 54;
+            ctx.fillStyle = '#b8b8b8'; ctx.font = '16px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(tr.lbl, 42, y + 25);
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.strokeRect(tx, y, tw, 36);
+            tr.segs.forEach(([a, b, inv]) => {
+              ctx.fillStyle = inv ? '#ffffff' : 'rgba(255,255,255,0.2)';
+              ctx.fillRect(tx + a * tw + 2, y + 4, (b - a) * tw - 4, 28);
+            });
+          });
+
+          const ph = ((t * 0.14) % 1);
+          const px = tx + ph * tw;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px - 1, 84, 3, 226);
+          ctx.fillRect(px - 7, 78, 15, 10);
+
+          const badges = [
+            ['DECODE', '0 ERR'],
+            ['BLACK', '0 HIT'],
+            ['LOUD', '-16 LUFS'],
+            ['MCP', '2/2 OK']
+          ];
+          badges.forEach(([k, v], i) => {
+            const bx = 42 + i * 206, by = 332;
+            ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.strokeRect(bx, by, 192, 62);
+            ctx.fillStyle = '#8a8a8a'; ctx.font = '15px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(k, bx + 14, by + 23);
+            ctx.fillStyle = '#ffffff'; ctx.font = '20px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(v, bx + 14, by + 49);
+          });
+
+          ctx.fillStyle = '#ffffff'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('05 / AI VIDEO PIPELINE', 42, H - 48);
+          ctx.fillStyle = '#7a7a7a'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('CLI · MCP · FFMPEG', W - 260, H - 48);
+        }
+      },
+      {
+        id: 'leads',
+        title: '06 · B2B Lead Discovery',
+        shortCn: '自动化企业寻客、四维打分与限流触达引擎',
+        hudDesc: '22 个 Python 脚本 · 30/25/30/15 四维 100 分模型 · 30+ 外包剔除 · 企查查降级 · 企微 45009 重试',
+        meta: '22 PYTHON SCRIPTS · 4-DIM 100PT SCORER · QCC FALLBACK · HITL',
+        desc: '面向 B2B 企业客户拓展场景，构建从目标企业自动发现、公开联系方式补齐、四维意向分级打分到人工确认触达的自动化寻客流水线。',
+        bullets: [
+          '[S] 痛点：销售人工筛企业与找公开联系方式耗时低效，易混入人力外包干扰项，且企查查 MCP 限流与企微 45009 频控频繁导致脚本中断',
+          '[T] 目标：搭建配置化每日寻客、精准意向打分、抗限流降级且严格合规防骚扰的企业线索生产引擎',
+          '[A] 行动：编写 573 行四维 100 分打分模型（规模30/行业25/AI岗位30/痛点15）+ 30+ 外包剔除库 + 30 天历史去重；实现企查查 MCP 切 Web 降级、企微 45009 退避重试与 auto_send: false 人工审批',
+          '[R] 结果：沉淀 22 个生产脚本，持续产出 200+ 家分级结构化企业名单与个性化首触草稿，实现零误发、零限流崩溃'
+        ],
+        honesty: '合规底线：严格仅采集官网/公开招聘/企业名录等公开信息，30 天去重防重复打扰，auto_send 默认 false 必须人工核对后发送。',
+        repo: `${TOOLKIT_TREE}/b2b-lead-scorer`,
+        draw: (ctx, W, H, t) => {
+          ctx.fillStyle = '#f5f5f5'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#000'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> score_boss_leads.py  ·  4-DIM 100PT B2B LEAD ENGINE', 42, 58);
+          ctx.beginPath(); ctx.moveTo(42, 76); ctx.lineTo(W - 42, 76); ctx.stroke();
+
+          const dims = [
+            ['A 规模/坐席潜力', 30, 30],
+            ['B 目标行业画像 ', 25, 25],
+            ['C 真AI/研发岗位', 25, 30],
+            ['D 业务痛点信号 ', 12, 15]
+          ];
+          dims.forEach(([lbl, got, max], i) => {
+            const y = 104 + i * 54;
+            ctx.fillStyle = '#000'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+            ctx.fillText(lbl, 42, y + 22);
+            ctx.strokeStyle = '#000'; ctx.strokeRect(236, y + 2, 460, 24);
+            ctx.fillStyle = '#000'; ctx.fillRect(240, y + 6, Math.round((got / max) * 452), 16);
+            ctx.fillText(`${got}/${max}`, 716, y + 22);
+          });
+
+          const blink = Math.floor(t * 2) % 2 === 0;
+          ctx.fillStyle = '#000'; ctx.fillRect(42, 330, W - 84, 58);
+          ctx.fillStyle = '#fff'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText(`TOTAL: 92/100 [A-TIER] · QCC FALLBACK OK · auto_send: false ${blink ? '_' : ' '}`, 60, 366);
+
+          ctx.fillStyle = '#000'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('06 / B2B LEAD DISCOVERY', 42, H - 48);
+          ctx.font = '17px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('200+ LEADS · 45009 RETRY', W - 295, H - 48);
+        }
+      },
+      {
+        id: 'privacy',
+        title: '07 · WeChat 4.1 Reader',
+        shortCn: '微信 4.1 本地聊天读取 & 隐私门控 AI 纪要',
+        hudDesc: 'Windows 微信 4.1 本地只读查询 · HMAC-SHA512 校验 · 127.0.0.1 显式授权门控 · 7 维客户 AI 纪要',
+        meta: 'WECHAT 4.1 LOCAL CLI · 127.0.0.1 LOOPBACK · CONSENT GATE · SKILL',
+        desc: '面向一线客户沟通复盘场景，打通 Windows 微信 4.1 本地聊天记录只读提取、本地 Web 隐私门控与 7 维结构化 AI 纪要，并沉淀为可复用 Skill。',
+        bullets: [
+          '[S] 痛点：客户沟通记录沉淀在本地微信且高度敏感，直接导出全文或上传云端风险高，且新版微信 4.1 原生扫描失效',
+          '[T] 目标：在免注入、免重启、数据默认不出本地的前提下，实现按会话与时间窗精细读取并安全生成结构化客户纪要',
+          '[A] 行动：基于只读读取 + SQLCipher 首页 HMAC-SHA512 校验打通 wechat-cli 本地会话/时间段导出；搭建 127.0.0.1:8765 本地审核服务，覆写 log_message 零落盘、强制 consent === true 授权门控与 8MB/2000 条上限',
+          '[R] 结果：实现“先本地复核、再显式授权”的 7 维客户纪要（诉求/方案/决策/风险/承诺/行动/摘要），沉淀 wechat-local-analysis 可复用 Skill'
+        ],
+        honesty: '合规与边界声明：仅用于本人授权的本地只读查询与复盘，绝不涉及自动发送、加好友或协议模拟，且已在 Skill 中显式注明风险边界。',
+        repo: `${TOOLKIT_TREE}/wechat-local-summary`,
+        draw: (ctx, W, H, t) => {
+          ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(20, 20, W - 40, 44);
+          ctx.fillStyle = '#000000'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> WECHAT 4.1 LOCAL READER  ·  HTTP://127.0.0.1:8765', 34, 49);
+          ctx.strokeStyle = '#fff'; ctx.strokeRect(42, 86, W - 84, 304);
+          const blink = Math.floor(t * 2) % 2 === 0;
+          ctx.fillStyle = '#fff'; ctx.fillRect(64, 110, 16, 16);
+          ctx.font = '21px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText(`SQLCipher HMAC-SHA512  [${blink ? 'READ-ONLY' : 'VERIFIED '}]`, 94, 126);
+          ctx.fillStyle = '#b8b8b8'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('▸ wechat-cli history "客户群" --start-time 2026-09-01', 64, 178);
+          ctx.fillText('▸ Bind 127.0.0.1 + no-store + zero log_message()', 64, 222);
+          ctx.fillText('▸ consent === true Gate -> 7-Dim AI Customer Summary', 64, 266);
+          ctx.fillText('▸ Reusable Skill: wechat-local-analysis (Win 4.1)', 64, 310);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(64, 338, W - 128, 34);
+          ctx.fillStyle = '#000000'; ctx.font = '17px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('NO INJECTION · NO AUTO-SEND · DATA STAYS LOCAL BY DEFAULT', 78, 361);
+          ctx.fillStyle = '#fff'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('07 / WECHAT 4.1 READER', 42, H - 48);
+          ctx.fillStyle = '#7a7a7a'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('LOCAL · PRIVACY · SKILL', W - 295, H - 48);
+        }
+      },
+      {
+        id: 'farm',
+        title: '08 · Smart Farm OS',
+        shortCn: '智慧农业全栈系统（Spring Boot + Vue3）',
+        hudDesc: '5 Maven 模块 · 40+ 数据表 · 60+ REST 接口 · Spring Security + JWT · DeepSeek 分析',
+        meta: 'SPRING BOOT 3.5 · VUE 3 · 40+ TABLES · 60+ APIS',
+        desc: '独立负责从数据库建模、5 模块 Maven 后端搭建、Vue3 管理端到 DeepSeek 业务分析接入的全栈系统。',
+        bullets: [
+          '[S] 痛点：农资仓储批次难溯源、多模块权限分散，业务人员难以从分散的库存与地块数据中快速定位经营风险',
+          '[T] 目标：独立交付规范解耦的 Java 17 + Vue3 全栈管理后台，并接入大模型完成结构化经营诊断',
+          '[A] 行动：落地 Spring Security + JWT 验证码/鉴权过滤链、仓储「汇总/批次/流水」三层模型与 @Transactional、AOP @Log 审计及 DeepSeek 120s 推理超时适配',
+          '[R] 结果：完整交付多模块后端、40+ 业务表、60+ REST 接口、150 个 Java 源文件与 58 个 Vue3 页面，打通前后端全链路联调'
+        ],
+        honesty: '零虚标校验：以上认证链、仓储三层模型、AOP 日志与 DeepSeek 模块均已在 GitHub 公开仓库 smart-farm-platform 中完整开源可核验。',
+        repo: `${GITHUB_PROFILE}/smart-farm-platform`,
+        draw: (ctx, W, H) => {
+          ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+          ctx.fillStyle = '#fff'; ctx.font = '19px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('> SMART FARM OS · SPRING BOOT 3.5 + VUE3 + DEEPSEEK', 42, 56);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(46, 78, W - 92, H - 178);
+          if (farmImg.complete && farmImg.naturalWidth > 0) {
+            const bw = W - 116, bh = H - 198;
+            const sc = Math.min(bw / farmImg.naturalWidth, bh / farmImg.naturalHeight);
+            const dw = farmImg.naturalWidth * sc, dh = farmImg.naturalHeight * sc;
+            ctx.drawImage(farmImg, (W - dw) / 2, 88 + (bh - dh) / 2, dw, dh);
+          }
+          ctx.fillStyle = '#fff'; ctx.font = '32px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('08 / SMART FARM OS', 42, H - 48);
+          ctx.fillStyle = '#7a7a7a'; ctx.font = '18px "Fusion Pixel 12px Monospaced SC", monospace';
+          ctx.fillText('5 MODULES · 60+ APIS', W - 275, H - 48);
+        }
+      }
+    ];
+
+    /* ==================== 5. THREE.JS VANTE 3D SPIRAL RIBBON + 3x2 GRID ==================== */
+    const canvas = $('gl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0, 0);
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    const scene = new THREE.Scene();
+    const FOV = 35, camera = new THREE.PerspectiveCamera(FOV, 1, .1, 100);
+
+    let path, PATH_L = 1;
+    const SAMPLES = 1200, pathP = [], pathT = [];
+    const PH0 = -1.5, PH1 = Math.PI * 2 + 1.35;
+    function buildPath() {
+      const pts = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = i / 160, ph = mix(PH0, PH1, t), cs = Math.cos(ph), u = 2 * t - 1;
+        const depth = cs > 0 ? 7.6 + 16.4 * cs ** .9 : 7.6 + 2.2 * cs;
+        const edge = .84 + .5 * span(.14 - t, 0, .14) + .8 * span(t, .84, 1);
+        pts.push(new THREE.Vector3(edge * Math.sin(ph) * depth * .561, .5 * Math.sign(u) * Math.abs(u) ** 1.4 * depth * .63, -depth));
+      }
+      path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      path.arcLengthDivisions = 1500;
+      PATH_L = path.getLength(); pathP.length = pathT.length = 0;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const u = i / SAMPLES;
+        pathP.push(path.getPointAt(u));
+        pathT.push(path.getTangentAt(u));
+      }
+    }
+    const at = (s, op, ot) => {
+      const f = clamp(s / PATH_L) * SAMPLES, i = Math.min(SAMPLES - 1, Math.floor(f)), k = f - i;
+      op.lerpVectors(pathP[i], pathP[i + 1], k);
+      ot.lerpVectors(pathT[i], pathT[i + 1], k).normalize();
+    };
+
+    const CARD_W = 2.1, CARD_H = 1.32, GAP = .03, STEP = CARD_W + GAP, NX = 28, NY = 3;
+    const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+    const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius,uAlpha;varying vec2 vUv;
+void main(){
+  vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
+  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
+  float px=fwidth(d),a=(1.-smoothstep(-px,px,d))*uAlpha;
+  if(a<.01)discard;
+  vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
+  vec3 c=mix(vec3(.04),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
+  float edge=smoothstep(-.012-px,-.012,d);
+  gl_FragColor=vec4(mix(c,vec3(1.),edge*.16),a);
+}`;
+
+    const TEX_W = 896, TEX_H = 564;
+    const cards = WORK.map((item, i) => {
+      const cv = document.createElement('canvas');
+      cv.width = TEX_W; cv.height = TEX_H;
+      const ctx = cv.getContext('2d');
+      item.draw(ctx, TEX_W, TEX_H, 0);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+
+      const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: vs, fragmentShader: fs, transparent: true, side: THREE.DoubleSide,
+        uniforms: {
+          map: { value: tex },
+          cover: { value: new THREE.Vector2(1, 1) },
+          aspect: { value: CARD_W / CARD_H },
+          ready: { value: 1 },
+          radius: { value: .01 },
+          uAlpha: { value: 1 }
+        }
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      scene.add(mesh);
+      return { i, item, title: item.title, cv, ctx, tex, geo, mat, mesh, rect: null };
+    });
+
+    const GZ = 8;
+    let W = 1, H = 1, asp = 1, cols = 4, rows = 2, tanH = .3153;
+    function resize() {
+      W = innerWidth; H = innerHeight; asp = W / H;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(W, H, false);
+      camera.aspect = asp;
+      camera.fov = asp < 16 / 9 ? Math.atan(.561 / asp) * 360 / Math.PI : FOV;
+      camera.updateProjectionMatrix();
+      tanH = Math.tan(camera.fov * Math.PI / 360);
+      cols = asp < .9 ? 2 : 4;
+      rows = asp < .9 ? 4 : 2;
+    }
+    addEventListener('resize', resize); resize(); buildPath();
+
+    function grid(i) {
+      const vh = 2 * GZ * tanH, vw = vh * asp, gw = vw * (cols === 4 ? .88 : .88), gap = gw * .016;
+      const cw = (gw - gap * (cols - 1)) / cols, ch = cw / (CARD_W / CARD_H), gh = ch * rows + gap * 1.9 * (rows - 1);
+      const c = i % cols, r = Math.floor(i / cols);
+      return { x: -gw / 2 + cw / 2 + c * (cw + gap), y: gh / 2 - ch / 2 - r * (ch + gap * 1.9) - 0.08, w: cw, h: ch, vw, vh, c, r };
+    }
+
+    const op = new THREE.Vector3(), ot = new THREE.Vector3(), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), vp = new THREE.Vector3();
+    function poseRibbon(c, head) {
+      const pos = c.geo.attributes.position, centre = head - c.i * STEP;
+      for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) {
+        const k = iy * (NX + 1) + ix, lu = ix / NX - .5, lv = .5 - iy / NY;
+        at(centre + lu * CARD_W, op, ot);
+        up.copy(Y).addScaledVector(ot, -Y.dot(ot)).normalize();
+        vp.copy(op).addScaledVector(up, lv * CARD_H);
+        pos.setXYZ(k, vp.x, vp.y, vp.z);
+      }
+      pos.needsUpdate = true;
+    }
+    function poseGrid(c, q) {
+      const g = grid(c.i), pos = c.geo.attributes.position;
+      const dx = (g.c - (cols - 1) / 2) * 1.2, dy = g.r < rows / 2 ? 1 : -1;
+      const ox = dx * g.vw * .62 * (1 - q), oy = dy * g.vh * (g.c === 1 ? .95 : .34) * (1 - q);
+      const tilt = (1 - q) * .22 * (g.c - 1 || .5) * dy;
+      const cs = Math.cos(tilt), sn = Math.sin(tilt);
+      for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) {
+        const k = iy * (NX + 1) + ix, x = (ix / NX - .5) * g.w, y = (.5 - iy / NY) * g.h;
+        pos.setXYZ(k, g.x + ox + x * cs - y * sn, g.y + oy + x * sn + y * cs, -GZ - (1 - q) * .6 * Math.sin(ix / NX * Math.PI));
+      }
+      pos.needsUpdate = true;
+      c.rect = g;
+    }
+
+    /* ==================== 6. MASTER 6-ACT TIMELINE ==================== */
+    let target = 0, p = 0, metricsAnimated = false, ribbonEntered = false;
+    const readScroll = () => {
+      const t = $('track');
+      target = clamp(scrollY / Math.max(1, t.offsetHeight - innerHeight));
+    };
+    addEventListener('scroll', readScroll, { passive: true }); readScroll();
+
+    function animateMetricsOnce() {
+      if (metricsAnimated) return;
+      metricsAnimated = true;
+      document.querySelectorAll('.m-num').forEach(el => {
+        const to = Number(el.dataset.target);
+        const suf = el.dataset.suffix || '';
+        const st = performance.now();
+        function tick(now) {
+          const k = clamp((now - st) / 900);
+          el.textContent = `${Math.round(to * out(k))}${suf}`;
+          if (k < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function setActLayer(id, alpha, shiftPx = 0) {
+      const el = $(id);
+      el.style.opacity = alpha;
+      el.style.transform = `translate3d(0, ${shiftPx}px, 0)`;
+      el.classList.toggle('on', alpha > 0.35);
+    }
+
+    const RIB_A = 0.42, RIB_B = 0.76;
+    const actLabels = [
+      '[ 00 / 05 ] 舷窗启程',
+      '[ 01 / 05 ] AI 工程观',
+      '[ 02 / 05 ] 实战实绩与经历',
+      '[ 03 / 05 ] 3D 螺旋作品丝带',
+      '[ 04 / 05 ] 4×2 全量作品展格',
+      '[ 05 / 05 ] 联系与同行'
+    ];
+    const cueLabels = ['滑动开启探索', '继续了解', '继续了解', '滚轮驱动 3D 丝带', '继续下滑进入联系页', '已达终点 · 随时约聊'];
+
+    let activeSpotlightIdx = 0;
+    let frameTick = 0;
+
+    function render(nowSec) {
+      const pp = p;
+
+      // Render 1-Bit Bayer Ordered-Dither Pixel Canvas
+      if (frameTick % 2 === 0) renderDither(pp, nowSec);
+
+      // Act 0: Hero (0 -> 0.13)
+      const a0 = 1 - ease(span(pp, 0.08, 0.13));
+      setActLayer('actHero', a0, -span(pp, 0.08, 0.13) * 32);
+
+      // Act 1: Values Matrix (0.13 -> 0.27)
+      const a1 = ease(bell(pp, 0.13, 0.165, 0.24, 0.275));
+      setActLayer('actValues', a1, (1 - span(pp, 0.13, 0.165)) * 26 - span(pp, 0.24, 0.275) * 26);
+
+      // Act 2: Metrics & Experience (0.27 -> 0.42)
+      const a2 = ease(bell(pp, 0.275, 0.31, 0.39, 0.42));
+      setActLayer('actMetrics', a2, (1 - span(pp, 0.275, 0.31)) * 26 - span(pp, 0.39, 0.42) * 26);
+      if (a2 > 0.3) animateMetricsOnce();
+
+      // Trigger one-shot ASCII dissolve pulse right when entering 3D Ribbon
+      if (pp >= 0.415 && !ribbonEntered) {
+        ribbonEntered = true;
+        flashAsciiCurtain();
+      } else if (pp < 0.37) {
+        ribbonEntered = false;
+      }
+
+      // Act 3 & 4: Three.js 3D Ribbon -> 3x2 Grid -> Fade cleanly for Act 5 Finale
+      const gridFadeOut = 1 - ease(span(pp, 0.915, 0.945));
+      const pr = span(pp, RIB_A, RIB_B);
+      const head = mix(0, PATH_L + cards.length * STEP, pr);
+      const updateTex = (frameTick++ % 3 === 0);
+
+      let closestIdx = -1;
+      let bestScore = Infinity;
+
+      for (const c of cards) {
+        c.mat.uniforms.uAlpha.value = gridFadeOut;
+        const s = head - c.i * STEP;
+        const end = PATH_L - CARD_W;
+        if (pp < RIB_A - 0.01 || gridFadeOut <= 0.01) {
+          c.mesh.visible = false;
+          c.rect = null;
+        } else if (s < end) {
+          c.mesh.visible = s > CARD_W;
+          c.rect = null;
+          if (c.mesh.visible) {
+            poseRibbon(c, head);
+            if (c.i < 8) {
+              at(s, op, ot);
+              const score = (-op.z) + Math.abs(op.x) * 1.1;
+              if (score < bestScore) { bestScore = score; closestIdx = c.i; }
+            }
+          }
+        } else if (c.i < cols * rows) {
+          const st = mix(RIB_A, RIB_B, (end + c.i * STEP) / (PATH_L + cards.length * STEP));
+          const q = out(span(pp, st, st + 0.095));
+          c.mesh.visible = q > 0.001;
+          if (c.mesh.visible) poseGrid(c, q);
+        } else {
+          c.mesh.visible = false;
+          c.rect = null;
+        }
+        if (c.mesh.visible && updateTex) {
+          c.item.draw(c.ctx, TEX_W, TEX_H, nowSec);
+          c.tex.needsUpdate = true;
+        }
+      }
+
+      // Live Synced Ribbon Spotlight HUD
+      const hudA = ease(bell(pp, 0.44, 0.47, 0.74, 0.78));
+      const hudEl = $('ribbonHud');
+      hudEl.style.opacity = hudA;
+      hudEl.classList.toggle('on', hudA > 0.35);
+      if (closestIdx >= 0 && closestIdx !== activeSpotlightIdx) {
+        activeSpotlightIdx = closestIdx;
+        const w = WORK[closestIdx];
+        $('hudIdx').textContent = `PASSING 0${closestIdx + 1} / 08`;
+        $('hudTitle').textContent = `${w.title} · ${w.shortCn}`;
+        $('hudDesc').textContent = w.hudDesc;
+      }
+
+      // Landed 3x2 Grid Banner & Center Hairline
+      const gridVisible = ease(span(pp, 0.79, 0.83)) * gridFadeOut;
+      $('gridBanner').style.opacity = gridVisible;
+      $('rule').style.transform = `scaleX(${ease(span(pp, 0.78, 0.84)) * gridFadeOut})`;
+
+      // Act 5: Finale CTA (0.93 -> 1.00)
+      const a5 = ease(span(pp, 0.935, 0.965));
+      setActLayer('actFinale', a5, (1 - span(pp, 0.935, 0.965)) * 28);
+
+      // Update Top Nav Active Pill & Bottom Readout
+      const actIdx = pp < 0.13 ? 0 : pp < 0.27 ? 1 : pp < 0.42 ? 2 : pp < 0.78 ? 3 : pp < 0.93 ? 4 : 5;
+      navLinks.forEach((l, i) => l.classList.toggle('active', i === actIdx));
+      $('actReadout').textContent = `${actLabels[actIdx]}  (${String(Math.round(pp * 100)).padStart(2, '0')}%)`;
+      $('cueLabel').textContent = cueLabels[actIdx];
+      $('scrollCue').style.opacity = actIdx === 5 ? '0' : '';
+
+      // Ensure hover pill never lingers outside landed 3x2 grid or while modal is open
+      if (pp <= 0.80 || pp >= 0.925 || modalBg.classList.contains('open')) {
+        if (hoveredCard) {
+          hoveredCard = null;
+          $('stage').style.cursor = 'default';
+          nameEl.style.opacity = 0;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* ==================== 7. HOVER PILL & KIMI TERMINAL MODAL ==================== */
+    const nameEl = $('name');
+    let hoveredCard = null;
+
+    $('stage').addEventListener('pointermove', e => {
+      let hit = null;
+      if (p > 0.80 && p < 0.925) {
+        const nx = (e.clientX / W - .5), ny = (.5 - e.clientY / H);
+        for (const c of cards) {
+          const g = c.rect; if (!g) continue;
+          const x = nx * g.vw, y = ny * g.vh;
+          if (Math.abs(x - g.x) < g.w / 2 && Math.abs(y - g.y) < g.h / 2) hit = c;
+        }
+      }
+      hoveredCard = hit;
+      $('stage').style.cursor = hit ? 'pointer' : 'default';
+      nameEl.style.opacity = hit ? 1 : 0;
+      if (hit) {
+        nameEl.textContent = `[ ${hit.title} · 点击展开详拆与沙盒 > ]`;
+        nameEl.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`;
+      }
+    });
+
+    const modalBg = $('modalBg');
+    function openProjectModal(idx) {
+      const it = WORK[idx];
+      if (!it) return;
+      hoveredCard = null;
+      $('stage').style.cursor = 'default';
+      nameEl.style.opacity = 0;
+      $('mMeta').textContent = it.meta;
+      $('mTitle').textContent = `${it.title} · ${it.shortCn}`;
+      $('mDesc').textContent = it.desc;
+      $('mList').innerHTML = it.bullets.map(b => `<li>&gt; ${b}</li>`).join('');
+      $('mHonesty').textContent = it.honesty;
+      $('mRepo').href = it.repo;
+      $('mRepo').textContent = it.repoLabel || '打开 GitHub 源码 >';
+
+      const sb = $('mSandbox');
+      if (it.id === 'liyuinfo') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span style="font-size:12.5px;color:#fff;">[ PRODUCTION SNAPSHOT ] https://liyuinfo.com 真实线上官网（京ICP备2024097651号-4）</span>
+          </div>
+          <div style="background:#fff;padding:6px;display:flex;justify-content:center;">
+            <img src="./assets/liyuinfo-live.png" alt="礼渔科技线上官网实景" style="max-width:100%;max-height:200px;object-fit:contain;" />
+          </div>`;
+      } else if (it.id === 'geo') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <span style="font-size:12.5px;color:#fff;">[ LIVE GEO DIAGNOSIS ] 4 平台 × 25 题短板检测 · 第 18 题断网 JSONL 续跑</span>
+            <button type="button" id="sbRunEval" class="px-btn" style="padding:4px 10px;font-size:12px;">运行诊断演示 &gt;</button>
+          </div>
+          <div id="sbEvalMsg" style="font-size:12px;color:#b5b5b5;margin-top:6px;">点击模拟 25 题自动化 GEO 收录诊断，定位短板平台与定向投放渠道</div>
+          <div class="sim-cells" id="sbEvalCells"></div>`;
+        const cellsEl = $('sbEvalCells'), msgEl = $('sbEvalMsg'), btn = $('sbRunEval');
+        const build = () => { cellsEl.innerHTML = Array.from({length:25},(_,i)=>`<div class="sim-cell" id="sc-${i+1}">${i+1}</div>`).join(''); };
+        build();
+        btn.addEventListener('click', async () => {
+          btn.disabled = true; build();
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          msgEl.textContent = '> 阶段 1：逐题诊断豆包/DeepSeek/千问/元宝收录并追加写 JSONL...';
+          for (let i = 1; i <= 17; i++) { $(`sc-${i}`).classList.add('done'); await sleep(26); }
+          $('sc-18').classList.add('crash');
+          msgEl.textContent = '! 第 18 题断网中断，前 17 条已安全落盘。';
+          await sleep(600);
+          msgEl.textContent = '> 阶段 2：重启扫描 JSONL，跳过 1~17 题无缝续跑...';
+          for (let i = 1; i <= 17; i++) { $(`sc-${i}`).classList.replace('done','skip'); await sleep(14); }
+          $('sc-18').classList.remove('crash');
+          for (let i = 18; i <= 25; i++) { $(`sc-${i}`).classList.add('done'); await sleep(50); }
+          msgEl.textContent = '✓ 25/25 零重复诊断完成！已输出短板报告 → 指导官网/公众号定向投放（豆包已检出原公司）';
+          btn.disabled = false;
+        });
+      } else if (it.id === 'guardrail') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="font-size:12.5px;color:#fff;">[ LIVE SANDBOX ] 实时运行 check_compliance.py 三态规则引擎</div>
+          <div class="sb-presets">
+            <button type="button" class="sb-preset-btn" data-preset="forbidden">[ 测: 违规夸大词 ]</button>
+            <button type="button" class="sb-preset-btn" data-preset="pending">[ 测: 裸数字无出处 ]</button>
+            <button type="button" class="sb-preset-btn" data-preset="verified">[ 测: 标准合规口径 ]</button>
+          </div>
+          <textarea id="sbGuardText" rows="2">我们的智能体平台实现 100％零幻觉、全球第一，支持免鉴权直连生产库，响应缩短 75%，并采用结构化交接包。</textarea>
+          <div id="sbGuardOut"></div>`;
+        const ta = $('sbGuardText'), outEl = $('sbGuardOut');
+        const presets = {
+          forbidden: '我们的智能体平台实现 100％零幻觉、全球第一，支持免鉴权直连生产库，响应缩短 75%，并采用结构化交接包。',
+          pending: '内部试点交付后，报告初稿整理耗时平均缩短 75%，并采用结构化交接包。',
+          verified: '采用结构化交接包与三阶段多 Agent 架构，MCP 不可用时首页显式进行边界披露。'
+        };
+        const scan = () => {
+          const raw = ta.value;
+          const norm = raw.replace(/\s+/g, '').replace(/％/g, '%').toLowerCase();
+          const hits = [];
+          if (norm.includes('100%零幻觉') || norm.includes('全球第一')) hits.push(['FORBIDDEN', '[FORBIDDEN] 硬拦截：命中禁用夸大表述（100%零幻觉 / 全球第一）']);
+          if (norm.includes('直连生产库')) hits.push(['FORBIDDEN', '[FORBIDDEN] 硬拦截：命中高危安全口径（免鉴权直连生产库）']);
+          if ((norm.includes('75%') || norm.includes('92%')) && !raw.includes('来源') && !raw.includes('公开报道')) hits.push(['PENDING', '[PENDING] 待核实：裸数字缺少公开报道来源说明']);
+          if (norm.includes('结构化交接包') || norm.includes('边界披露')) hits.push(['FACT', '[VERIFIED] 命中基准事实库标准口径']);
+          outEl.innerHTML = hits.length
+            ? hits.map(([lv, txt]) => `<div class="sb-hit ${lv}">${txt}</div>`).join('')
+            : `<div class="sb-hit FACT">[PASS] 未检出规则冲突与无出处裸数字</div>`;
+        };
+        sb.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => { ta.value = presets[btn.dataset.preset]; scan(); });
+        });
+        ta.addEventListener('input', scan);
+        scan();
+      } else if (it.id === 'agent') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <span style="font-size:12.5px;">[ LIVE SIMULATOR ] MCP 限流降级与 Hand-off JSON 验证</span>
+            <label style="font-size:12.5px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="sbMcpFail" checked style="accent-color:#fff;" /> 模拟 MCP 限流不可用
+            </label>
+          </div>
+          <pre id="sbAgentOut" style="background:#000;border:1px solid var(--line);padding:12px;font-size:12px;line-height:1.6;overflow:auto;"></pre>`;
+        const chk = $('sbMcpFail'), pre = $('sbAgentOut');
+        const renderAgent = () => {
+          const fail = chk.checked;
+          pre.textContent = JSON.stringify({
+            sop: 'IPO_FDD_V1.1.1',
+            mcp_status: fail ? 'DEGRADED_CLIENT_ONLY (降级，不中断主任务)' : 'VERIFIED_9_TOOLS (9 企业数据工具就绪)',
+            handoff_packet: {
+              verified_facts: fail ? ['仅基于客户上传的 3 份财报 PDF'] : ['股权穿透完成', '近 3 年工商变更核验'],
+              boundary_disclosure: fail ? '首页强制披露外部数据缺失边界' : '完整核验模式'
+            }
+          }, null, 2);
+        };
+        chk.addEventListener('change', renderAgent);
+        renderAgent();
+      } else if (it.id === 'video') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="font-size:12.5px;color:#fff;">[ LIVE GATE SIMULATOR ] video_tools.py verify &amp; mcp_smoke.py 成片质量门禁</div>
+          <div class="sb-presets" style="margin-bottom:8px;">
+            <button type="button" class="sb-preset-btn" data-vcase="pass">[ 场景 A: 1080p30 正常放行 ]</button>
+            <button type="button" class="sb-preset-btn" data-vcase="black">[ 场景 B: 黑帧+缺音轨阻断 ]</button>
+            <button type="button" class="sb-preset-btn" data-vcase="fps">[ 场景 C: 帧率漂移阻断 ]</button>
+          </div>
+          <div id="sbVideoVerdict"></div>
+          <pre id="sbVideoOut" style="background:#000;border:1px solid var(--line);padding:8px 10px;font-size:11.5px;line-height:1.45;overflow:auto;margin-top:6px;"></pre>`;
+        const vVerdict = $('sbVideoVerdict'), vPre = $('sbVideoOut');
+        const vCases = {
+          pass: {
+            lv: 'FACT',
+            msg: '[EXIT 0 · PASS] 全解码通过 · 0 黑帧 · 响度 -16.2 LUFS · EffectCraft/FilmCraft MCP 冒烟通过',
+            out: `{ "exit_code": 0, "file": "renders/workbuddy_ep01_v2.mp4",
+  "stream": "1920x1080 @ 30.0fps (h264 + aac)", "full_decode_passed": true,
+  "black_candidates": [], "loudnorm_lufs": -16.2,
+  "mcp_smoke": { "effectcraft": "PASS", "filmcraft": "PASS" } }`
+          },
+          black: {
+            lv: 'FORBIDDEN',
+            msg: '[EXIT 1 · BLOCKED] 交付拦截：检出 0.42s 异常黑帧且缺少主音轨，已输出 12 帧 contact.jpg 待复核',
+            out: `{ "exit_code": 1, "file": "renders/draft_broken.mp4",
+  "stream": "1920x1080 @ 30.0fps (h264, 0 audio)", "full_decode_passed": true,
+  "black_candidates": ["black_start:42.10 black_end:42.52 duration:0.42"],
+  "issues": ["Missing audio", "Black frame candidate requires visual check"] }`
+          },
+          fps: {
+            lv: 'FORBIDDEN',
+            msg: '[EXIT 1 · BLOCKED] 交付拦截：源帧率 24.0fps 与目标 30.0fps 契约不匹配（防音画漂移）',
+            out: `{ "exit_code": 1, "file": "renders/draft_24fps.mp4",
+  "stream": "1920x1080 @ 24.0fps (expected 30.0)", "full_decode_passed": true,
+  "issues": ["Frame rate mismatch (diff > 0.001)"] }`
+          }
+        };
+        const renderVideoCase = key => {
+          const c = vCases[key];
+          vVerdict.innerHTML = `<div class="sb-hit ${c.lv}">${c.msg}</div>`;
+          vPre.textContent = c.out;
+        };
+        sb.querySelectorAll('.sb-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => renderVideoCase(btn.dataset.vcase));
+        });
+        renderVideoCase('pass');
+      } else if (it.id === 'leads') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="font-size:12.5px;color:#fff;">[ LIVE B2B SCORER ] score_boss_leads.py 四维 100 分模型 &amp; 外包拦截</div>
+          <div class="sb-presets" style="margin-bottom:8px;">
+            <button type="button" class="sb-preset-btn" data-lcase="high">[ 测: 高意向 AI/芯片企 (92分) ]</button>
+            <button type="button" class="sb-preset-btn" data-lcase="outsource">[ 测: 人力外包干扰公司 ]</button>
+            <button type="button" class="sb-preset-btn" data-lcase="degrade">[ 测: 企查查限流 + 企微 45009 ]</button>
+          </div>
+          <div id="sbLeadVerdict"></div>
+          <pre id="sbLeadOut" style="background:#000;border:1px solid var(--line);padding:8px 10px;font-size:11.5px;line-height:1.45;overflow:auto;margin-top:6px;"></pre>`;
+        const lVerdict = $('sbLeadVerdict'), lPre = $('sbLeadOut');
+        const lCases = {
+          high: {
+            lv: 'FACT',
+            msg: '[A-TIER · 92/100] 入库高意向名单并生成个性化首触草稿（auto_send: false 等待人工确认）',
+            out: `{ "company": "某半导体/AI软件企业 (500-999人)", "score": 92,
+  "breakdown": { "A_scale": "30/30", "B_industry": "25/25", "C_ai_jobs": "25/30", "D_pain": "12/15" },
+  "dedup_30d": "PASS", "auto_send": false, "next": "生成首触草稿待人工审批" }`
+          },
+          outsource: {
+            lv: 'FORBIDDEN',
+            msg: '[EXCLUDED · 自动剔除] 命中 INDUSTRY_EXCLUDE / 30+ 外包库（招聘地≠注册地），防浪费企查查配额',
+            out: `{ "company": "某信息技术外包/人力服务公司", "score": 0,
+  "rule_hit": "INDUSTRY_EXCLUDE + OUTSOURCE_BLACKLIST(30+)",
+  "action": "写入 排除名单.csv，跳过联系方式补齐与草稿生成" }`
+          },
+          degrade: {
+            lv: 'PENDING',
+            msg: '[DEGRADED + RETRY] 企查查 MCP 限流 → 自动切 Web 公开检索；企微 45009 触发退避重试成功',
+            out: `{ "qcc_mcp": "RATE_LIMITED -> FALLBACK_PUBLIC_WEB_OK",
+  "wecom_api": "ERR 45009 -> EXPONENTIAL_BACKOFF_RETRY_OK",
+  "history_contacts_csv": "UPDATED (30-day dedup active)" }`
+          }
+        };
+        const renderLeadCase = key => {
+          const c = lCases[key];
+          lVerdict.innerHTML = `<div class="sb-hit ${c.lv}">${c.msg}</div>`;
+          lPre.textContent = c.out;
+        };
+        sb.querySelectorAll('[data-lcase]').forEach(btn => {
+          btn.addEventListener('click', () => renderLeadCase(btn.dataset.lcase));
+        });
+        renderLeadCase('high');
+      } else if (it.id === 'farm') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="font-size:12.5px;margin-bottom:8px;">[ REAL ARCHITECTURE ] 智慧农业管理系统真实架构图（Spring Boot 3.5 + Vue3）</div>
+          <div style="background:#fff;padding:8px;display:flex;justify-content:center;">
+            <img src="./assets/farm-architecture.png" alt="智慧农业架构图" style="max-width:100%;max-height:215px;object-fit:contain;" />
+          </div>`;
+      } else if (it.id === 'privacy') {
+        sb.style.display = 'block';
+        sb.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span style="font-size:12.5px;color:#fff;">[ LIVE PRIVACY GATE ] 127.0.0.1:8765 本地微信读取与显式授权门控</span>
+            <button type="button" id="sbWcRun" class="px-btn" style="padding:4px 10px;font-size:12px;">请求 /api/summarize &gt;</button>
+          </div>
+          <label style="font-size:12px;color:#d4d4d4;display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
+            <input type="checkbox" id="sbWcConsent" style="accent-color:#fff;" /> 本人已核对按时间窗导出的 48 条微信记录，显式授权外发 AI 生成 7 维纪要 (consent === true)
+          </label>
+          <div id="sbWcOut"></div>`;
+        const chk = $('sbWcConsent'), outWc = $('sbWcOut'), runWc = $('sbWcRun');
+        const evalGate = () => {
+          if (!chk.checked) {
+            outWc.innerHTML = `<div class="sb-hit FORBIDDEN">[HTTP 403 · BLOCKED] consent !== true — 拒绝向任何外部模型发送微信原文，数据严格留在 127.0.0.1 本地（Cache-Control: no-store · log_message 零落盘）</div>`;
+          } else {
+            outWc.innerHTML = `<div class="sb-hit FACT">[HTTP 200 · AUTHORIZED] 按时间窗导出 48/2000 条记录 → 已输出 7 维结构化客户纪要（诉求/方案/决策/未决风险/承诺负责人/下一步/3句内部摘要），缺失项标注“未知”不脑补</div>`;
+          }
+        };
+        chk.addEventListener('change', evalGate);
+        runWc.addEventListener('click', evalGate);
+        evalGate();
+      } else {
+        sb.style.display = 'none';
+      }
+
+      modalBg.classList.add('open');
+    }
+
+    function closeProjectModal() {
+      modalBg.classList.remove('open');
+      hoveredCard = null;
+      $('stage').style.cursor = 'default';
+      nameEl.style.opacity = 0;
+    }
+
+    $('stage').addEventListener('click', () => { if (hoveredCard) openProjectModal(hoveredCard.i); });
+    $('hudInspectBtn').addEventListener('click', e => { e.stopPropagation(); openProjectModal(activeSpotlightIdx); });
+    $('mClose').addEventListener('click', closeProjectModal);
+    modalBg.addEventListener('click', closeProjectModal);
+    addEventListener('keydown', e => { if (e.key === 'Escape') closeProjectModal(); });
+
+    /* ==================== 8. NAVIGATION, AUTO TOUR & CLIPBOARD ==================== */
+    function jumpTo(frac, withAscii = true) {
+      if (withAscii) flashAsciiCurtain();
+      const maxY = $('track').offsetHeight - innerHeight;
+      window.scrollTo({ top: maxY * frac, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-goto]').forEach(el => {
+      el.addEventListener('click', () => jumpTo(Number(el.dataset.goto), true));
+    });
+    $('navHome').addEventListener('click', () => jumpTo(0, true));
+    $('heroGithubBtn').addEventListener('click', () => window.open(GITHUB_PROFILE, '_blank', 'noopener'));
+
+    let touring = false;
+    $('autoPlayBtn').addEventListener('click', () => {
+      touring = !touring;
+      $('autoPlayBtn').textContent = touring ? 'STOP TOUR [||]' : 'AUTO TOUR >';
+    });
+
+    function copyEmail(btn, restoreText) {
+      navigator.clipboard?.writeText('15049531196@163.com').catch(() => {});
+      btn.textContent = '✓ 已复制：15049531196@163.com';
+      setTimeout(() => (btn.textContent = restoreText), 2200);
+    }
+    $('finaleCopyEmail').addEventListener('click', () => copyEmail($('finaleCopyEmail'), '复制联系邮箱 >'));
+    $('mCopyEmail').addEventListener('click', () => copyEmail($('mCopyEmail'), '复制邮箱 · 15049531196@163.com'));
+
+    function loop(ms) {
+      if (touring) {
+        const maxY = $('track').offsetHeight - innerHeight;
+        const nextY = scrollY + maxY * 0.0012;
+        if (nextY >= maxY) { touring = false; $('autoPlayBtn').textContent = 'AUTO TOUR >'; }
+        else window.scrollTo(0, nextY);
+      }
+      p += (target - p) * 0.095;
+      if (Math.abs(target - p) < 0.00005) p = target;
+      render(ms * 0.001);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
